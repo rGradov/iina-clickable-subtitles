@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtitle Appearance</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --label: CanvasText;
+      --secondary: color-mix(in srgb, CanvasText 60%, transparent);
+      --track: color-mix(in srgb, CanvasText 20%, transparent);
+      --accent: #0a84ff;
+      --panel: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      color: var(--label);
+      background: transparent;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .section {
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-weight: 550;
+    }
+
+    .value {
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+      min-width: 3.5em;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+    }
+
+    .help {
+      margin: 8px 0 0;
+      font-size: 11px;
+      color: var(--secondary);
+      line-height: 1.35;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 550;
+      margin-right: 10px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    button.preset {
+      appearance: none;
+      border: 1px solid var(--track);
+      background: transparent;
+      color: var(--label);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button.preset.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 8px;
+      font-size: 13px;
+      border-radius: 6px;
+      border: 1px solid var(--track);
+      background: transparent;
+      color: var(--label);
+    }
+
+    .preview {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      text-align: center;
+      font-size: 20px;
+      line-height: 1.35;
+      min-height: 48px;
+    }
+
+    .status {
+      margin: 4px 0 12px;
+      font-size: 11px;
+      color: var(--secondary);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      position: sticky;
+      bottom: 0;
+      padding-top: 8px;
+    }
+
+    button.primary,
+    button.secondary {
+      appearance: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    button.secondary {
+      border: 1px solid var(--track);
+      background: transparent;
+      color: var(--label);
+    }
+  </style>
+</head>
+<body>
+  <h1>Subtitle Appearance</h1>
+  <p class="status" id="status">Loading controls…</p>
+
+  <div class="section">
+    <label for="font-family">Font</label>
+    <select id="font-family">
+      <option value="system">System</option>
+    </select>
+    <div class="preset-row" style="margin-top: 10px">
+      <label class="toggle"><input id="font-bold" type="checkbox" /> Bold</label>
+      <label class="toggle"><input id="font-italic" type="checkbox" /> Italic</label>
+      <label class="toggle"><input id="font-underline" type="checkbox" /> Underline</label>
+    </div>
+    <div class="preview" id="font-preview">Aa अ आ इ</div>
+    <p class="help">Preview only. Press Apply to update subtitles on video.</p>
+  </div>
+
+  <div class="section">
+    <div class="row">
+      <label for="font-scale">Font size scale</label>
+      <span class="value" id="font-scale-value">100%</span>
+    </div>
+    <input id="font-scale" type="range" min="50" max="200" step="5" value="100" />
+    <div class="preset-row">
+      <button type="button" class="preset" data-scale="75">75%</button>
+      <button type="button" class="preset" data-scale="100">100%</button>
+      <button type="button" class="preset" data-scale="125">125%</button>
+      <button type="button" class="preset" data-scale="150">150%</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <label class="toggle">
+      <input id="show-background" type="checkbox" />
+      Show subtitle background
+    </label>
+    <p class="help">Dark backdrop behind subtitle text for contrast.</p>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="secondary" id="reset-btn">Reset</button>
+    <button type="button" class="primary" id="apply-btn">Apply</button>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const fontSelect = document.getElementById("font-family");
+    const fontPreview = document.getElementById("font-preview");
+    const fontBoldInput = document.getElementById("font-bold");
+    const fontItalicInput = document.getElementById("font-italic");
+    const fontUnderlineInput = document.getElementById("font-underline");
+    const fontScaleInput = document.getElementById("font-scale");
+    const fontScaleValue = document.getElementById("font-scale-value");
+    const backgroundInput = document.getElementById("show-background");
+    const applyBtn = document.getElementById("apply-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const presetButtons = document.querySelectorAll("button.preset");
+
+    const FONT_CSS = {
+      system: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      helvetica: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+      arial: "Arial, Helvetica, sans-serif",
+      georgia: 'Georgia, "Times New Roman", serif',
+      times: '"Times New Roman", Times, serif',
+      menlo: "Menlo, Monaco, monospace",
+      hiragino: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif',
+      pingfang: '"PingFang SC", "Hiragino Sans GB", sans-serif',
+      kohinoor: '"Kohinoor Devanagari", "Devanagari Sangam MN", sans-serif',
+      "noto-devanagari": '"Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif',
+    };
+
+    let currentFontId = "system";
+    let savedSettings = null;
+    let dirty = false;
+    let bridgeReady = typeof iina !== "undefined" && iina && typeof iina.postMessage === "function";
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function setDirty(isDirty) {
+      dirty = !!isDirty;
+      applyBtn.disabled = !dirty;
+      setStatus(dirty ? "Changes not applied yet — press Apply." : "Applied. Subtitles match these settings.");
+    }
+
+    function formatScale(percent) {
+      return percent + "%";
+    }
+
+    function updatePresetActive(percent) {
+      presetButtons.forEach((button) => {
+        button.classList.toggle("active", Number(button.dataset.scale) === percent);
+      });
+    }
+
+    function populateFonts(fonts, selectedId) {
+      fontSelect.innerHTML = "";
+      (fonts || [{ id: "system", label: "System" }]).forEach((font) => {
+        const option = document.createElement("option");
+        option.value = font.id;
+        option.textContent = font.label;
+        option.selected = font.id === selectedId;
+        fontSelect.appendChild(option);
+      });
+      currentFontId = selectedId || "system";
+      updatePreview();
+    }
+
+    function updatePreview() {
+      currentFontId = fontSelect.value || currentFontId;
+      const scale = Number(fontScaleInput.value) || 100;
+      fontScaleValue.textContent = formatScale(scale);
+      updatePresetActive(scale);
+
+      fontPreview.style.fontFamily = FONT_CSS[currentFontId] || FONT_CSS.system;
+      fontPreview.style.fontWeight = fontBoldInput.checked ? "700" : "normal";
+      fontPreview.style.fontStyle = fontItalicInput.checked ? "italic" : "normal";
+      fontPreview.style.textDecoration = fontUnderlineInput.checked ? "underline" : "none";
+      fontPreview.style.fontSize = Math.round(18 * (scale / 100)) + "px";
+    }
+
+    function post(name, data) {
+      if (!bridgeReady) {
+        setStatus("IINA bridge unavailable — use Plugin menu controls.");
+        return;
+      }
+      try {
+        iina.postMessage(name, data);
+      } catch (error) {
+        setStatus("Failed to send: " + error);
+      }
+    }
+
+    function markEdited() {
+      updatePreview();
+      setDirty(true);
+    }
+
+    function applySettingsToForm(data) {
+      const scalePercent = Math.round((data.fontScale || 1) * 100);
+      fontScaleInput.value = String(scalePercent);
+      backgroundInput.checked = !!data.showBackground;
+      fontBoldInput.checked = !!data.bold;
+      fontItalicInput.checked = !!data.italic;
+      fontUnderlineInput.checked = !!data.underline;
+      populateFonts(data.fonts || (savedSettings && savedSettings.fonts), data.fontId || "system");
+      savedSettings = Object.assign({}, data);
+      setDirty(false);
+      updatePreview();
+    }
+
+    function collectDraft() {
+      const scale = Math.max(50, Math.min(200, Math.round(Number(fontScaleInput.value) / 5) * 5));
+      return {
+        fontId: fontSelect.value || "system",
+        fontScale: scale / 100,
+        bold: fontBoldInput.checked,
+        italic: fontItalicInput.checked,
+        underline: fontUnderlineInput.checked,
+        showBackground: backgroundInput.checked,
+      };
+    }
+
+    function applyChanges() {
+      const draft = collectDraft();
+      setStatus("Applying…");
+      applyBtn.disabled = true;
+      post("apply-settings", draft);
+    }
+
+    function resetChanges() {
+      if (!savedSettings) {
+        post("request-settings");
+        return;
+      }
+      applySettingsToForm(savedSettings);
+      setStatus("Reset to last applied settings.");
+    }
+
+    fontSelect.addEventListener("change", markEdited);
+    fontBoldInput.addEventListener("change", markEdited);
+    fontItalicInput.addEventListener("change", markEdited);
+    fontUnderlineInput.addEventListener("change", markEdited);
+    fontScaleInput.addEventListener("input", markEdited);
+    backgroundInput.addEventListener("change", markEdited);
+    applyBtn.addEventListener("click", applyChanges);
+    resetBtn.addEventListener("click", resetChanges);
+
+    presetButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        fontScaleInput.value = String(button.dataset.scale);
+        markEdited();
+      });
+    });
+
+    if (bridgeReady) {
+      iina.onMessage("settings", (data) => {
+        applySettingsToForm(data || {});
+        setStatus("Ready — edit settings, then press Apply.");
+      });
+
+      iina.onMessage("apply-result", (data) => {
+        if (data && data.ok) {
+          savedSettings = Object.assign({}, savedSettings || {}, collectDraft(), {
+            fonts: savedSettings && savedSettings.fonts,
+          });
+          setDirty(false);
+          setStatus(data.changed ? "Applied to subtitles." : "No changes to apply.");
+        } else {
+          setDirty(true);
+          setStatus("Apply failed. Try again.");
+        }
+      });
+
+      setStatus("Connected — waiting for settings…");
+      post("request-settings");
+    } else {
+      setStatus("UI loaded, but IINA bridge is missing.");
+      populateFonts(null, "system");
+      applyBtn.disabled = true;
+    }
+  </script>
+</body>
+</html>

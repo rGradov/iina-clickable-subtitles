@@ -13,6 +13,7 @@ This IINA plugin displays subtitles in a selectable overlay, allowing you to cli
   - Search the web
   - Access all macOS Look Up features
 - **Responsive Design**: Automatically adjusts font size and contrast for any window size
+- **Live Appearance Controls**: Change font size scale and subtitle background while playing (sidebar + Plugin menu)
 - **Optimized for Complex Scripts**: Specially tuned for Devanagari (Hindi), Arabic, Chinese, and other non-Latin scripts
 - **Clean Display**: Native IINA subtitles are automatically hidden to prevent overlap
 
@@ -52,6 +53,16 @@ This IINA plugin displays subtitles in a selectable overlay, allowing you to cli
    - **Right-click** → Look Up
    - Or **Force Touch** (trackpad) on the selected text
    - Or **Ctrl+Cmd+D** keyboard shortcut
+5. **Customize subtitle appearance** (live, while playing):
+   - **Plugin → Clickable Subtitles → Subtitle Appearance…** opens the appearance window
+   - Or use the **Subtitles** sidebar tab
+   - Choose a **Font** (System, Helvetica, Georgia, Kohinoor Devanagari, etc.)
+   - Toggle **Bold**, **Italic**, and **Underline**
+   - Drag **Font size scale** (50%–200%) or pick a preset
+   - Toggle **Show subtitle background** for a dark backdrop behind the text
+   - Quick options are also under **Plugin → Subtitle Font**, **Font Style**, **Font Size Scale**, and **Show Subtitle Background**
+
+Settings are remembered between sessions.
 
 ### Example: Learning Hindi
 
