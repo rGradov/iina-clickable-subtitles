@@ -246,6 +246,7 @@
     let currentFontId = "system";
     let savedSettings = null;
     let dirty = false;
+    let applyTimeoutId = null;
     let bridgeReady = typeof iina !== "undefined" && iina && typeof iina.postMessage === "function";
 
     function setStatus(text) {
@@ -256,6 +257,13 @@
       dirty = !!isDirty;
       applyBtn.disabled = !dirty;
       setStatus(dirty ? "Changes not applied yet — press Apply." : "Applied. Subtitles match these settings.");
+    }
+
+    function clearApplyTimeout() {
+      if (applyTimeoutId !== null) {
+        clearTimeout(applyTimeoutId);
+        applyTimeoutId = null;
+      }
     }
 
     function formatScale(percent) {
@@ -297,12 +305,14 @@
     function post(name, data) {
       if (!bridgeReady) {
         setStatus("IINA bridge unavailable — use Plugin menu controls.");
-        return;
+        return false;
       }
       try {
         iina.postMessage(name, data);
+        return true;
       } catch (error) {
         setStatus("Failed to send: " + error);
+        return false;
       }
     }
 
@@ -338,9 +348,22 @@
 
     function applyChanges() {
       const draft = collectDraft();
+      clearApplyTimeout();
       setStatus("Applying…");
       applyBtn.disabled = true;
-      post("apply-settings", draft);
+      const sent = post("apply-settings", draft);
+      if (!sent) {
+        setDirty(true);
+        return;
+      }
+      // If the plugin never answers (e.g. listeners cleared), unlock the button
+      applyTimeoutId = setTimeout(() => {
+        applyTimeoutId = null;
+        if (applyBtn.disabled) {
+          setDirty(true);
+          setStatus("Apply timed out — close and reopen this window, then try again.");
+        }
+      }, 2500);
     }
 
     function resetChanges() {
@@ -370,11 +393,13 @@
 
     if (bridgeReady) {
       iina.onMessage("settings", (data) => {
+        clearApplyTimeout();
         applySettingsToForm(data || {});
         setStatus("Ready — edit settings, then press Apply.");
       });
 
       iina.onMessage("apply-result", (data) => {
+        clearApplyTimeout();
         if (data && data.ok) {
           savedSettings = Object.assign({}, savedSettings || {}, collectDraft(), {
             fonts: savedSettings && savedSettings.fonts,

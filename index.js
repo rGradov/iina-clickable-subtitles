@@ -96,7 +96,6 @@ function init() {
 
   loadAppearanceSettings();
   setupMenu();
-  setupAppearanceMessaging();
 
   // Wait for window to load before setting up overlay / appearance views
   event.on("iina.window-loaded", () => {
@@ -284,7 +283,10 @@ function rebuildMenu() {
 }
 
 /**
- * Register message handlers for appearance UI (sidebar + standalone window)
+ * Register message handlers for appearance UI (sidebar + standalone window).
+ *
+ * IMPORTANT: IINA's loadFile()/simpleMode() call messageHub.clearListeners(),
+ * so this must be called again after every loadFile on sidebar or standaloneWindow.
  */
 function setupAppearanceMessaging() {
   const handlers = [
@@ -350,6 +352,8 @@ function setupAppearanceMessaging() {
       console.log(`Clickable Subtitles Plugin: standaloneWindow.onMessage(${name}) failed: ${error}`);
     }
   });
+
+  console.log("Clickable Subtitles Plugin: Appearance message handlers registered");
 }
 
 /**
@@ -358,6 +362,8 @@ function setupAppearanceMessaging() {
 function loadAppearanceViews() {
   try {
     sidebar.loadFile("sidebar.html");
+    // loadFile clears onMessage listeners — re-register immediately
+    setupAppearanceMessaging();
     console.log("Clickable Subtitles Plugin: Sidebar HTML loaded");
   } catch (error) {
     console.log(`Clickable Subtitles Plugin: Error loading sidebar HTML: ${error}`);
@@ -367,7 +373,7 @@ function loadAppearanceViews() {
     standaloneWindow.setProperty({
       title: "Subtitle Appearance",
       resizable: true,
-      hudWindow: true,
+      hideTitleBar: false,
     });
     standaloneWindow.setFrame(400, 580);
   } catch (error) {
@@ -383,24 +389,27 @@ function openAppearanceWindow() {
     standaloneWindow.setProperty({
       title: "Subtitle Appearance",
       resizable: true,
-      hudWindow: true,
+      hideTitleBar: false,
     });
     standaloneWindow.setFrame(400, 580);
     standaloneWindow.loadFile("sidebar.html");
+    // loadFile clears onMessage listeners — re-register or Apply never arrives
+    setupAppearanceMessaging();
     standaloneWindow.open();
     // Page will request settings; also push shortly after open as a fallback
     setTimeout(() => {
       postSettingsToUI();
-    }, 150);
+    }, 200);
     console.log("Clickable Subtitles Plugin: Appearance window opened");
   } catch (error) {
     console.log(`Clickable Subtitles Plugin: Error opening appearance window: ${error}`);
     try {
       sidebar.loadFile("sidebar.html");
+      setupAppearanceMessaging();
       sidebar.show();
       setTimeout(() => {
         postSettingsToUI();
-      }, 150);
+      }, 200);
     } catch (sidebarError) {
       console.log(`Clickable Subtitles Plugin: Sidebar fallback failed: ${sidebarError}`);
       core.osd("Could not open Subtitle Appearance UI");
