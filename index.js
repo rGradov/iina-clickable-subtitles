@@ -122,24 +122,14 @@ function loadAppearanceSettings() {
     const savedItalic = preferences.get("italic");
     const savedUnderline = preferences.get("underline");
 
-    if (typeof savedScale === "number" && !Number.isNaN(savedScale)) {
-      appearance.fontScale = clamp(savedScale, 0.5, 2.0);
-    }
-    if (typeof savedBackground === "boolean") {
-      appearance.showBackground = savedBackground;
-    }
+    appearance.fontScale = clamp(asNumber(savedScale, appearance.fontScale), 0.5, 2.0);
+    appearance.showBackground = asBoolean(savedBackground, appearance.showBackground);
     if (typeof savedFontId === "string" && findFontOption(savedFontId)) {
       appearance.fontId = savedFontId;
     }
-    if (typeof savedBold === "boolean") {
-      appearance.bold = savedBold;
-    }
-    if (typeof savedItalic === "boolean") {
-      appearance.italic = savedItalic;
-    }
-    if (typeof savedUnderline === "boolean") {
-      appearance.underline = savedUnderline;
-    }
+    appearance.bold = asBoolean(savedBold, appearance.bold);
+    appearance.italic = asBoolean(savedItalic, appearance.italic);
+    appearance.underline = asBoolean(savedUnderline, appearance.underline);
 
     console.log(
       `Clickable Subtitles Plugin: Appearance loaded (font=${appearance.fontId}, scale=${appearance.fontScale}, bold=${appearance.bold}, italic=${appearance.italic}, underline=${appearance.underline}, background=${appearance.showBackground})`
@@ -261,8 +251,7 @@ function setupMenu() {
     menu.item(
       "Show Subtitle Background",
       () => {
-        setShowBackground(!appearance.showBackground);
-        rebuildMenu();
+        setShowBackground(!appearance.showBackground, { rebuildMenu: true });
       },
       { selected: appearance.showBackground }
     )
@@ -286,25 +275,32 @@ function setupAppearanceMessaging() {
     [
       "request-settings",
       () => {
+        console.log("Clickable Subtitles Plugin: UI requested settings");
         postSettingsToUI();
       },
     ],
     [
       "set-font-scale",
       (data) => {
-        if (!data || typeof data.scale !== "number") {
+        if (!data || data.scale === undefined) {
           return;
         }
-        setFontScale(data.scale, { rebuildMenu: true, skipUiPost: true });
+        setFontScale(asNumber(data.scale, appearance.fontScale), {
+          rebuildMenu: true,
+          skipUiPost: true,
+        });
       },
     ],
     [
       "set-background",
       (data) => {
-        if (!data || typeof data.show !== "boolean") {
+        if (!data || data.show === undefined) {
           return;
         }
-        setShowBackground(data.show, { rebuildMenu: true, skipUiPost: true });
+        setShowBackground(asBoolean(data.show, appearance.showBackground), {
+          rebuildMenu: true,
+          skipUiPost: true,
+        });
       },
     ],
     [
@@ -328,6 +324,9 @@ function setupAppearanceMessaging() {
     [
       "apply-settings",
       (data) => {
+        console.log(
+          `Clickable Subtitles Plugin: apply-settings received: ${JSON.stringify(data || {})}`
+        );
         applyAllAppearance(data || {});
       },
     ],
@@ -431,57 +430,108 @@ function postSettingsToUI() {
 }
 
 /**
- * Apply a full appearance payload from the UI Apply button
+ * Coerce preference / message values into usable JS types
  */
-function applyAllAppearance(data) {
-  let changed = false;
+function asBoolean(value, fallback) {
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (value === 1 || value === "1" || value === "true") {
+    return true;
+  }
+  if (value === 0 || value === "0" || value === "false") {
+    return false;
+  }
+  return fallback;
+}
 
-  if (typeof data.fontScale === "number" && !Number.isNaN(data.fontScale)) {
-    const nextScale = clamp(data.fontScale, 0.5, 2.0);
-    if (Math.abs(appearance.fontScale - nextScale) > 0.001) {
-      appearance.fontScale = nextScale;
-      changed = true;
-    }
+function asNumber(value, fallback) {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/**
+ * Apply a full appearance payload from the UI Apply button.
+ * Always writes every recognized field, rebuilds the Plugin menu
+ * (so checkmarks like "Show Subtitle Background" match), and
+ * refreshes the overlay content+CSS so the video subtitles update.
+ */
+function applyAllAppearance(rawData) {
+  const data = rawData && typeof rawData === "object" ? rawData : {};
+  const prev = {
+    fontScale: appearance.fontScale,
+    showBackground: appearance.showBackground,
+    fontId: appearance.fontId,
+    bold: appearance.bold,
+    italic: appearance.italic,
+    underline: appearance.underline,
+  };
+
+  if ("fontScale" in data) {
+    appearance.fontScale = clamp(asNumber(data.fontScale, appearance.fontScale), 0.5, 2.0);
+  }
+  if ("fontId" in data && typeof data.fontId === "string" && findFontOption(data.fontId)) {
+    appearance.fontId = data.fontId;
+  }
+  if ("bold" in data) {
+    appearance.bold = asBoolean(data.bold, appearance.bold);
+  }
+  if ("italic" in data) {
+    appearance.italic = asBoolean(data.italic, appearance.italic);
+  }
+  if ("underline" in data) {
+    appearance.underline = asBoolean(data.underline, appearance.underline);
+  }
+  if ("showBackground" in data) {
+    appearance.showBackground = asBoolean(data.showBackground, appearance.showBackground);
   }
 
-  if (typeof data.fontId === "string" && findFontOption(data.fontId)) {
-    if (appearance.fontId !== data.fontId) {
-      appearance.fontId = data.fontId;
-      changed = true;
-    }
-  }
+  const changed =
+    Math.abs(prev.fontScale - appearance.fontScale) > 0.001 ||
+    prev.showBackground !== appearance.showBackground ||
+    prev.fontId !== appearance.fontId ||
+    prev.bold !== appearance.bold ||
+    prev.italic !== appearance.italic ||
+    prev.underline !== appearance.underline;
 
-  if (typeof data.bold === "boolean" && appearance.bold !== data.bold) {
-    appearance.bold = data.bold;
-    changed = true;
-  }
-  if (typeof data.italic === "boolean" && appearance.italic !== data.italic) {
-    appearance.italic = data.italic;
-    changed = true;
-  }
-  if (typeof data.underline === "boolean" && appearance.underline !== data.underline) {
-    appearance.underline = data.underline;
-    changed = true;
-  }
-  if (typeof data.showBackground === "boolean" && appearance.showBackground !== data.showBackground) {
-    appearance.showBackground = data.showBackground;
-    changed = true;
-  }
+  console.log(
+    `Clickable Subtitles Plugin: Apply appearance (changed=${changed}, font=${appearance.fontId}, scale=${appearance.fontScale}, bold=${appearance.bold}, italic=${appearance.italic}, underline=${appearance.underline}, background=${appearance.showBackground})`
+  );
 
   saveAppearanceSettings();
-  applyOverlayStyle();
+  // Rebuild menu so Plugin → Show Subtitle Background / Font Style checkmarks match Apply
   rebuildMenu();
+  // Force overlay content+style refresh (setStyle alone is not enough while setContent polls)
+  refreshOverlay();
   postSettingsToUI();
 
-  core.osd(changed ? "Subtitle appearance applied" : "Subtitle appearance unchanged");
+  const fontLabel = (findFontOption(appearance.fontId) || {}).label || appearance.fontId;
+  const summary = [
+    fontLabel,
+    `${Math.round(appearance.fontScale * 100)}%`,
+    appearance.showBackground ? "BG on" : "BG off",
+  ].join(", ");
+  core.osd(changed ? `Applied: ${summary}` : `Unchanged: ${summary}`);
 
+  const result = {
+    ok: true,
+    changed: changed,
+    appearance: {
+      fontScale: appearance.fontScale,
+      showBackground: appearance.showBackground,
+      fontId: appearance.fontId,
+      bold: appearance.bold,
+      italic: appearance.italic,
+      underline: appearance.underline,
+    },
+  };
   try {
-    sidebar.postMessage("apply-result", { ok: true, changed: changed });
+    sidebar.postMessage("apply-result", result);
   } catch (error) {
     // ignore
   }
   try {
-    standaloneWindow.postMessage("apply-result", { ok: true, changed: changed });
+    standaloneWindow.postMessage("apply-result", result);
   } catch (error) {
     // ignore
   }
@@ -491,9 +541,9 @@ function applyAllAppearance(data) {
  * Update font size scale and refresh overlay styles
  */
 function setFontScale(scale, options = {}) {
-  appearance.fontScale = clamp(scale, 0.5, 2.0);
+  appearance.fontScale = clamp(asNumber(scale, appearance.fontScale), 0.5, 2.0);
   saveAppearanceSettings();
-  applyOverlayStyle();
+  refreshOverlay();
   core.osd(`Subtitle scale: ${Math.round(appearance.fontScale * 100)}%`);
 
   if (!options.skipUiPost) {
@@ -508,9 +558,9 @@ function setFontScale(scale, options = {}) {
  * Toggle or set subtitle background
  */
 function setShowBackground(show, options = {}) {
-  appearance.showBackground = !!show;
+  appearance.showBackground = asBoolean(show, !appearance.showBackground);
   saveAppearanceSettings();
-  applyOverlayStyle();
+  refreshOverlay();
   core.osd(
     appearance.showBackground
       ? "Subtitle background: On"
@@ -536,7 +586,7 @@ function setFontId(fontId, options = {}) {
 
   appearance.fontId = fontId;
   saveAppearanceSettings();
-  applyOverlayStyle();
+  refreshOverlay();
 
   const option = findFontOption(fontId);
   core.osd(`Subtitle font: ${option.label}`);
@@ -555,17 +605,26 @@ function setFontId(fontId, options = {}) {
 function setFontStyle(styles, options = {}) {
   let changed = false;
 
-  if (typeof styles.bold === "boolean" && styles.bold !== appearance.bold) {
-    appearance.bold = styles.bold;
-    changed = true;
+  if ("bold" in styles) {
+    const next = asBoolean(styles.bold, appearance.bold);
+    if (next !== appearance.bold) {
+      appearance.bold = next;
+      changed = true;
+    }
   }
-  if (typeof styles.italic === "boolean" && styles.italic !== appearance.italic) {
-    appearance.italic = styles.italic;
-    changed = true;
+  if ("italic" in styles) {
+    const next = asBoolean(styles.italic, appearance.italic);
+    if (next !== appearance.italic) {
+      appearance.italic = next;
+      changed = true;
+    }
   }
-  if (typeof styles.underline === "boolean" && styles.underline !== appearance.underline) {
-    appearance.underline = styles.underline;
-    changed = true;
+  if ("underline" in styles) {
+    const next = asBoolean(styles.underline, appearance.underline);
+    if (next !== appearance.underline) {
+      appearance.underline = next;
+      changed = true;
+    }
   }
 
   if (!changed) {
@@ -573,7 +632,7 @@ function setFontStyle(styles, options = {}) {
   }
 
   saveAppearanceSettings();
-  applyOverlayStyle();
+  refreshOverlay();
 
   const parts = [];
   if (appearance.bold) parts.push("Bold");
@@ -689,6 +748,51 @@ function applyOverlayStyle() {
 }
 
 /**
+ * Inline style string baked into subtitle HTML so appearance survives setContent polls
+ */
+function buildSubtitleInlineStyle() {
+  const scale = appearance.fontScale;
+  const fontFamily = currentFontCss();
+  const fontWeight = appearance.bold ? "700" : "normal";
+  const fontStyle = appearance.italic ? "italic" : "normal";
+  const textDecoration = appearance.underline ? "underline" : "none";
+  const background = appearance.showBackground
+    ? "background: rgba(0, 0, 0, 0.65); border-radius: 6px;"
+    : "background: transparent;";
+
+  return [
+    `font-family: ${fontFamily}`,
+    `font-size: calc(5vh * ${scale})`,
+    `font-weight: ${fontWeight}`,
+    `font-style: ${fontStyle}`,
+    `text-decoration: ${textDecoration}`,
+    "color: white",
+    "text-align: center",
+    "padding: 8px 16px",
+    "max-width: 90%",
+    "line-height: 1.3",
+    "-webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.85)",
+    "text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.75)",
+    "user-select: text",
+    "-webkit-user-select: text",
+    "cursor: text",
+    "pointer-events: auto",
+    background.replace(/;$/, ""),
+  ].join("; ");
+}
+
+/**
+ * Re-apply CSS + rewrite subtitle HTML with current appearance
+ */
+function refreshOverlay() {
+  if (!overlayLoaded) {
+    return;
+  }
+  applyOverlayStyle();
+  sendSubtitleToOverlay();
+}
+
+/**
  * Set up overlay for clickable subtitles
  */
 function setupOverlay() {
@@ -702,11 +806,7 @@ function setupOverlay() {
     overlay.setStyle(buildOverlayStyle());
 
     // Set up initial content
-    overlay.setContent(`
-      <div id="subtitle-container">
-        <div id="subtitle-text" data-clickable></div>
-      </div>
-    `);
+    overlay.setContent(buildSubtitleContentHTML());
 
     console.log("Clickable Subtitles Plugin: Style and content set");
 
@@ -835,6 +935,21 @@ function updateSubtitleData() {
 }
 
 /**
+ * Build overlay HTML for the current subtitle + appearance
+ */
+function buildSubtitleContentHTML() {
+  const text =
+    currentSubtitle.text && currentSubtitle.text.trim().length > 0
+      ? escapeHTML(currentSubtitle.text)
+      : "";
+  const inlineStyle = buildSubtitleInlineStyle();
+
+  return `<div id="subtitle-container">
+           <div id="subtitle-text" data-clickable style='${inlineStyle}'>${text}</div>
+         </div>`;
+}
+
+/**
  * Send current subtitle to overlay
  */
 function sendSubtitleToOverlay() {
@@ -844,17 +959,10 @@ function sendSubtitleToOverlay() {
   }
 
   try {
-    // Update overlay content with current subtitle text
-    // Using simpleMode, so we update via setContent instead of postMessage
-    const subtitleHTML = currentSubtitle.text && currentSubtitle.text.trim().length > 0
-      ? `<div id="subtitle-container">
-           <div id="subtitle-text" data-clickable>${escapeHTML(currentSubtitle.text)}</div>
-         </div>`
-      : `<div id="subtitle-container">
-           <div id="subtitle-text" data-clickable></div>
-         </div>`;
-
-    overlay.setContent(subtitleHTML);
+    // Bake appearance into HTML so setContent polls keep the latest style
+    overlay.setContent(buildSubtitleContentHTML());
+    // Keep stylesheet in sync for responsive @media rules
+    overlay.setStyle(buildOverlayStyle());
   } catch (error) {
     console.log(`Clickable Subtitles Plugin: Error sending subtitle to overlay: ${error}`);
   }

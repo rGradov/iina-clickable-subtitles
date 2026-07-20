@@ -338,8 +338,16 @@
 
     function applyChanges() {
       const draft = collectDraft();
-      setStatus("Applying…");
+      setStatus(
+        "Applying… " +
+          draft.fontId +
+          ", " +
+          Math.round(draft.fontScale * 100) +
+          "%, bg=" +
+          draft.showBackground
+      );
       applyBtn.disabled = true;
+      console.log("Subtitle Appearance: posting apply-settings", draft);
       post("apply-settings", draft);
     }
 
@@ -376,11 +384,24 @@
 
       iina.onMessage("apply-result", (data) => {
         if (data && data.ok) {
-          savedSettings = Object.assign({}, savedSettings || {}, collectDraft(), {
-            fonts: savedSettings && savedSettings.fonts,
+          const applied = data.appearance || collectDraft();
+          savedSettings = Object.assign({}, savedSettings || {}, applied, {
+            fonts: (savedSettings && savedSettings.fonts) || (data.appearance && data.appearance.fonts),
           });
-          setDirty(false);
-          setStatus(data.changed ? "Applied to subtitles." : "No changes to apply.");
+          // Keep form in sync with what the plugin actually stored
+          if (data.appearance) {
+            applySettingsToForm(
+              Object.assign({}, data.appearance, {
+                fonts: savedSettings.fonts,
+              })
+            );
+          } else {
+            setDirty(false);
+          }
+          const bg = applied.showBackground ? "background on" : "background off";
+          setStatus(
+            (data.changed ? "Applied to subtitles — " : "Already matched — ") + bg + ". Menu checkmarks updated."
+          );
         } else {
           setDirty(true);
           setStatus("Apply failed. Try again.");
